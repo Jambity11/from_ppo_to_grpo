@@ -1,0 +1,10 @@
+# RL for LLM 微调所需依赖
+# Colab 里可以直接运行：!pip install -q -r requirements.txt
+
+transformers>=4.46
+datasets>=3.0
+accelerate>=0.30
+trl>=0.14
+
+# 可选：记录实验曲线（推荐后续接入）
+# wandb
