@@ -16,7 +16,8 @@ from_ppo_to_grpo/
 ├── requirements.txt        # 依赖
 ├── docs/
 │   ├── 01-rlhf-理论.md      # 从零理解 RLHF、PPO、GRPO（先读这个）
-│   └── 02-学习路线.md        # 大佬学习路线解读 + 与本项目的对应关系
+│   ├── 02-学习路线.md        # 大佬学习路线解读 + 与本项目的对应关系
+│   └── 03-代码导读.md        # 逐阶段对照两个训练脚本
 ├── scripts/
 │   ├── train_ppo.py        # PPO 训练脚本（纯 PyTorch 手写实现，教学向）
 │   └── train_grpo.py       # GRPO 训练脚本（GRPOTrainer）
@@ -32,20 +33,34 @@ from_ppo_to_grpo/
 2. 安装依赖：
 
    ```python
-   !pip install -q transformers datasets accelerate trl
+   !pip install -q -r requirements.txt
    ```
 
-3. 把 `scripts/train_grpo.py` 或 `scripts/train_ppo.py` 的**内容整段复制**进一个 cell 运行。
-
-   或者直接上传脚本文件后运行：
+3. 上传仓库后直接运行脚本（脚本支持参数，不建议把整段代码粘进一个 cell）：
 
    ```python
-   !python train_grpo.py
+   !python scripts/train_grpo.py --max-steps 40
+   !python scripts/train_ppo.py --steps 40
    ```
 
-4. 观察日志里的 reward 曲线往上走，就说明跑通了。
+4. 先用少量 step 验证能完整训练和保存，再观察多次实验的平均 reward。单次日志有采样噪声，不能用某一个 step 的 reward 判断是否学会。
 
-> 提示：脚本里用的是规则奖励函数（按回答长度打分），纯粹为了教学。真实项目里要换成奖励模型，见 `docs/01-rlhf-理论.md` 第 1 节的说明。
+> 提示：脚本使用带标准答案的可验证规则奖励。长度奖励只作为很小的“简洁性”加分；若组内回答全部同分，GRPO 的优势会全部变成 0，模型实际上不会学习。真实项目可换成验证器或奖励模型。
+
+## 两个脚本怎样使用
+
+- `train_ppo.py` 是教学主线：手写 rollout、token log-prob、GAE、PPO-clip、价值损失和 KL 奖励塑形。它故意不封装掉关键公式。
+- `train_grpo.py` 是对照组：把训练循环交给 TRL，重点观察“同一问题采样 G 次、组内相对比较”如何替代价值网络。
+- 两个脚本都只有在 `main()` 中才加载模型；导入奖励函数不会触发下载或训练。
+- 当前实现是单卡全参数教学实验，需要 CUDA。CPU 只适合运行仓库里的快速测试，不适合训练 0.5B 模型。
+- 逐行阅读前先看 [`docs/03-代码导读.md`](docs/03-代码导读.md)，里面列出了每个张量的含义和本 lab 刻意保留的简化。
+
+快速检查不需要下载模型：
+
+```bash
+python -m unittest discover -s tests -v
+python -m py_compile scripts/train_ppo.py scripts/train_grpo.py
+```
 
 ## 学习路线图
 
